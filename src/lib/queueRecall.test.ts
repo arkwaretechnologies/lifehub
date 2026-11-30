@@ -18,7 +18,7 @@ describe("calledAtTimestampChanged", () => {
 });
 
 describe("ticketNeedsAnnouncement", () => {
-  it("announces when active dept changes LAB to IMAG with same called_at", () => {
+  it("does not announce when active dept changes LAB to IMAG with the same called_at", () => {
     const prev = ticketSnapshotFromTicket({
       status: "Called",
       called_at: CALLED_AT,
@@ -29,7 +29,7 @@ describe("ticketNeedsAnnouncement", () => {
       called_at: CALLED_AT,
       notes: "[Active] dept=IMAG",
     };
-    expect(ticketNeedsAnnouncement(next, prev, { fromRealtime: true })).toBe(true);
+    expect(ticketNeedsAnnouncement(next, prev, { fromRealtime: true })).toBe(false);
   });
 
   it("announces when called_at changes", () => {
@@ -46,7 +46,21 @@ describe("ticketNeedsAnnouncement", () => {
     expect(ticketNeedsAnnouncement(next, prev)).toBe(true);
   });
 
-  it("announces first call Waiting to Called", () => {
+  it("announces recall while Collected when called_at changes", () => {
+    const prev = ticketSnapshotFromTicket({
+      status: "Collected",
+      called_at: CALLED_AT,
+      notes: null,
+    });
+    const next = {
+      status: "Collected" as const,
+      called_at: CALLED_AT_2,
+      notes: null,
+    };
+    expect(ticketNeedsAnnouncement(next, prev)).toBe(true);
+  });
+
+  it("announces first call Waiting to Called when called_at is set", () => {
     const prev = ticketSnapshotFromTicket({
       status: "Waiting",
       called_at: null,
@@ -58,6 +72,48 @@ describe("ticketNeedsAnnouncement", () => {
       notes: null,
     };
     expect(ticketNeedsAnnouncement(next, prev)).toBe(true);
+  });
+
+  it("does not announce when lab collection clears the department", () => {
+    const prev = ticketSnapshotFromTicket({
+      status: "Called",
+      called_at: CALLED_AT,
+      notes: "[Active] dept=LAB",
+    });
+    const next = {
+      status: "Collected" as const,
+      called_at: CALLED_AT,
+      notes: null,
+    };
+    expect(ticketNeedsAnnouncement(next, prev)).toBe(false);
+  });
+
+  it("does not announce when imaging capture clears the department", () => {
+    const prev = ticketSnapshotFromTicket({
+      status: "Called",
+      called_at: CALLED_AT,
+      notes: "[Active] dept=IMAG",
+    });
+    const next = {
+      status: "Collected" as const,
+      called_at: CALLED_AT,
+      notes: null,
+    };
+    expect(ticketNeedsAnnouncement(next, prev)).toBe(false);
+  });
+
+  it("does not announce Waiting to Collected without a new called_at", () => {
+    const prev = ticketSnapshotFromTicket({
+      status: "Waiting",
+      called_at: null,
+      notes: null,
+    });
+    const next = {
+      status: "Collected" as const,
+      called_at: null,
+      notes: null,
+    };
+    expect(ticketNeedsAnnouncement(next, prev)).toBe(false);
   });
 
   it("does not repeat when neither dept nor called_at changed", () => {

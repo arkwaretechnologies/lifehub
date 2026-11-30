@@ -23,6 +23,8 @@ import type { QueueTicketStatus } from "@/lib/queueReception";
 type Body = {
   ticketId?: string;
   action?: "call" | "start" | "complete" | "start_with_triage" | "prepare_lab_checkin" | "recall";
+  /** When false, a call updates status without bumping `called_at` (no lobby announcement). */
+  announce?: boolean;
   complaint?: string | null;
   triageNotes?: string | null;
   route?: ReceptionTriageRoute;
@@ -286,7 +288,8 @@ export async function PATCH(req: Request) {
         }
       }
       status = "Called";
-      timestamps = { called_at: now, serving_at: null };
+      timestamps =
+        body.announce === false ? { serving_at: null } : { called_at: now, serving_at: null };
       break;
     }
     case "start":

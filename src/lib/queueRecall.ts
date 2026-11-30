@@ -78,7 +78,8 @@ export function calledAtTimestampChanged(
 }
 
 /**
- * True when LifeHub called the patient, bumped `called_at` for recall, or routed LAB↔IMAG.
+ * True only when `called_at` changes (Lab/Imaging Appointments Call, or Recall).
+ * Clearing the active department or moving status to Collected does not speak.
  * TV app mirrors this logic for lobby announcements.
  */
 export function ticketNeedsAnnouncement(
@@ -88,26 +89,11 @@ export function ticketNeedsAnnouncement(
 ): boolean {
   if (!shouldAnnounceOnCalledAtChange(ticket.status)) return false;
 
-  const activeDept = snapshotActiveDept(ticket.notes);
-
   if (!prev) {
-    return Boolean(options?.fromRealtime && ticket.status === "Called");
+    return Boolean(options?.fromRealtime && ticket.status === "Called" && ticket.called_at);
   }
 
-  if (prev.active_dept !== activeDept) return true;
-
-  if (!ticket.called_at) {
-    return (
-      !shouldAnnounceOnCalledAtChange(prev.status as QueueTicketStatus) &&
-      shouldAnnounceOnCalledAtChange(ticket.status)
-    );
-  }
-
-  if (calledAtTimestampChanged(prev.called_at, ticket.called_at)) return true;
-  return (
-    !shouldAnnounceOnCalledAtChange(prev.status as QueueTicketStatus) &&
-    shouldAnnounceOnCalledAtChange(ticket.status)
-  );
+  return calledAtTimestampChanged(prev.called_at, ticket.called_at);
 }
 
 export function pickTicketToAnnounce(

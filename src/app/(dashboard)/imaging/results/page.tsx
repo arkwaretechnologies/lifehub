@@ -299,7 +299,7 @@ export default function ImagingResultsPage() {
       const res = await authenticatedFetch("/api/imaging/call-patient", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketId: id }),
+        body: JSON.stringify({ ticketId: id, announce: false }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {

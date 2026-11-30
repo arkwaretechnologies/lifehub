@@ -11,6 +11,8 @@ import type { QueueTicketStatus } from "@/lib/queueReception";
 
 type Body = {
   ticketId?: string;
+  /** When false, mark the patient called without bumping `called_at` (no lobby announcement). */
+  announce?: boolean;
 };
 
 export async function POST(req: Request) {
@@ -117,13 +119,13 @@ export async function POST(req: Request) {
     );
   }
 
-  const calledAt = queueCallTimestamp();
+  const announce = body.announce !== false;
   const nextNotes = applyActiveDeptToNotes(ticket.notes ?? "", "IMAG");
 
   const { error: updErr } = await adminUpdateTicketStatus(
     ticketId,
     "Called",
-    { called_at: calledAt, serving_at: null },
+    announce ? { called_at: queueCallTimestamp(), serving_at: null } : { serving_at: null },
     { notes: nextNotes },
   );
 

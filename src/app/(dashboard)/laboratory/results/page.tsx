@@ -524,7 +524,7 @@ export default function LabResultsPage() {
       const res = await authenticatedFetch("/api/reception/queue-ticket", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ticketId: id, action: "call" }),
+        body: JSON.stringify({ ticketId: id, action: "call", announce: false }),
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
